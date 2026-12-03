@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+    xmlns:cei="http://www.cei.lmu.de" exclude-result-prefixes="cei">
+    <xsl:output method="xml" indent="yes" encoding="UTF-8"/>
+    <!-- Root: create a CEI collection -->
+    <xsl:template match="/">
+        <cei:text type="collection">
+            <!-- Collection identifier: EADID or archdesc/did/unitid -->
+            <xsl:apply-templates select="
+                    *[local-name() = 'ead']/*[local-name() = 'eadheader']/*[local-name() = 'eadid']
+                    | *[local-name() = 'ead']/*[local-name() = 'archdesc']/*[local-name() = 'did']/*[local-name() = 'unitid']
+                    " mode="idno"/>
+            <!-- Collection-level description -->
+            <xsl:apply-templates select="*[local-name() = 'ead']/*[local-name() = 'archdesc']"
+                mode="collection"/>
+            <!-- Top-level components; nested <c> are handled recursively -->
+            <xsl:apply-templates select="
+                    *[local-name() = 'ead']/*[local-name() = 'archdesc']//*[local-name() = 'c'][not(ancestor::*[local-name() = 'c'])]
+                    " mode="component"/>
+        </cei:text>
+    </xsl:template>
+    <!-- Generic idno output -->
+    <xsl:template match="*" mode="idno">
+        <cei:idno>
+            <xsl:value-of select="normalize-space(.)"/>
+        </cei:idno>
+    </xsl:template>
+    <!-- Collection-level chDesc -->
+    <xsl:template match="*[local-name() = 'archdesc']" mode="collection">
+        <cei:chDesc>
+            <xsl:apply-templates select="*[local-name() = 'did']/*[local-name() = 'unitdate'][1]"
+                mode="issued"/>
+            <cei:abstract>
+                <xsl:choose>
+                    <xsl:when test="
+                            normalize-space(*[local-name() = 'did']/*[local-name() = 'unittitle'])
+                            or normalize-space(*[local-name() = 'scopecontent'])">
+                        <xsl:value-of
+                            select="normalize-space(*[local-name() = 'did']/*[local-name() = 'unittitle'])"/>
+                        <xsl:if test="normalize-space(*[local-name() = 'scopecontent'])">
+                            <xsl:if
+                                test="normalize-space(*[local-name() = 'did']/*[local-name() = 'unittitle'])">
+                                <xsl:text> — </xsl:text>
+                            </xsl:if>
+                            <xsl:value-of select="normalize-space(*[local-name() = 'scopecontent'])"
+                            />
+                        </xsl:if>
+                    </xsl:when>
+                    <xsl:otherwise>Sans titre</xsl:otherwise>
+                </xsl:choose>
+            </cei:abstract>
+            <xsl:if test="normalize-space(*[local-name() = 'did']/*[local-name() = 'physdesc'])">
+                <cei:physicalDesc>Registre: oui.</cei:physicalDesc>
+            </xsl:if>
+            <xsl:if test="normalize-space(*[local-name() = 'did']/*[local-name() = 'repository'])">
+                <cei:archIdentifier>
+                    <cei:repository>
+                        <xsl:value-of
+                            select="normalize-space(*[local-name() = 'did']/*[local-name() = 'repository'])"
+                        />
+                    </cei:repository>
+                </cei:archIdentifier>
+            </xsl:if>
+            <xsl:if test="normalize-space(*[local-name() = 'bioghist'])">
+                <cei:diplomaticAnalysis>
+                    <xsl:value-of select="normalize-space(*[local-name() = 'bioghist'])"/>
+                </cei:diplomaticAnalysis>
+            </xsl:if>
+        </cei:chDesc>
+    </xsl:template>
+    <!-- EAD component <c> -> CEI group + chDesc -->
+    <xsl:template match="*[local-name() = 'c']" mode="component">
+        <cei:text type="charter">
+            <xsl:apply-templates select="*[local-name() = 'did']/*[local-name() = 'unitid']"
+                mode="idno"/>
+            <cei:body>
+                <cei:chDesc>
+                    <xsl:apply-templates
+                        select="*[local-name() = 'did']/*[local-name() = 'unitdate'][1]"
+                        mode="issued"/>
+                    <cei:abstract>
+                        <xsl:choose>
+                            <xsl:when test="
+                                    normalize-space(*[local-name() = 'did']/*[local-name() = 'unittitle'])
+                                    or normalize-space(*[local-name() = 'scopecontent'])">
+                                <xsl:value-of
+                                    select="normalize-space(*[local-name() = 'did']/*[local-name() = 'unittitle'])"/>
+                                <xsl:if test="normalize-space(*[local-name() = 'scopecontent'])">
+                                    <xsl:if
+                                        test="normalize-space(*[local-name() = 'did']/*[local-name() = 'unittitle'])">
+                                        <xsl:text> — </xsl:text>
+                                    </xsl:if>
+                                    <xsl:value-of
+                                        select="normalize-space(*[local-name() = 'scopecontent'])"/>
+                                </xsl:if>
+                            </xsl:when>
+                            <xsl:otherwise>Sans titre</xsl:otherwise>
+                        </xsl:choose>
+                    </cei:abstract>
+                    <xsl:if
+                        test="normalize-space(*[local-name() = 'did']/*[local-name() = 'physdesc'])">
+                        <cei:physicalDesc>
+                            <xsl:value-of
+                                select="normalize-space(*[local-name() = 'did']/*[local-name() = 'physdesc'])"
+                            />
+                        </cei:physicalDesc>
+                    </xsl:if>
+                    <xsl:if test="*[local-name() = 'did']/*[local-name() = 'unitid']">
+                        <cei:archIdentifier>
+                            <cei:settlement>Dijon</cei:settlement>
+                            <cei:arch>Archives départementales de la Côte-d'Or</cei:arch>
+                            <cei:archFond>7 H. - Abbaye bénédictine Notre-Dame de
+                                Molesme</cei:archFond>
+                            <cei:idno>
+                                <xsl:value-of
+                                    select="normalize-space(*[local-name() = 'did']/*[local-name() = 'unitid'])"
+                                />
+                            </cei:idno>
+                        </cei:archIdentifier>
+                    </xsl:if>
+                </cei:chDesc>
+            </cei:body>
+            <!-- Recursively process child components -->
+            <xsl:apply-templates select="*[local-name() = 'c']" mode="component"/>
+        </cei:text>
+    </xsl:template>
+    <!-- EAD unitdate -> CEI issued/date or dateRange -->
+    <xsl:template match="*[local-name() = 'unitdate']" mode="issued">
+        <cei:issued>
+            <xsl:choose>
+                <xsl:when test="@normal and contains(@normal, '/')">
+                    <cei:dateRange>
+                        <xsl:attribute name="from">
+                            <xsl:call-template name="date8">
+                                <xsl:with-param name="d" select="substring-before(@normal, '/')"/>
+                            </xsl:call-template>
+                        </xsl:attribute>
+                        <xsl:attribute name="to">
+                            <xsl:call-template name="date8">
+                                <xsl:with-param name="d" select="substring-after(@normal, '/')"/>
+                                <xsl:with-param name="end" select="true()"/>
+                            </xsl:call-template>
+                        </xsl:attribute>
+                    </cei:dateRange>
+                </xsl:when>
+                <xsl:when test="@normal">
+                    <cei:date>
+                        <xsl:attribute name="value">
+                            <xsl:call-template name="date8">
+                                <xsl:with-param name="d" select="@normal"/>
+                            </xsl:call-template>
+                        </xsl:attribute>
+                        <xsl:value-of select="normalize-space(.)"/>
+                    </cei:date>
+                </xsl:when>
+                <xsl:otherwise>
+                    <cei:date>
+                        <xsl:value-of select="normalize-space(.)"/>
+                    </cei:date>
+                </xsl:otherwise>
+            </xsl:choose>
+        </cei:issued>
+    </xsl:template>
+    <!-- Normalize date to YYYYMMDD where possible -->
+    <xsl:template name="date8">
+        <xsl:param name="d"/>
+        <xsl:param name="end" select="false()"/>
+        <xsl:choose>
+            <xsl:when test="string-length($d) = 8">
+                <xsl:value-of select="$d"/>
+            </xsl:when>
+            <xsl:when test="string-length($d) = 6">
+                <xsl:value-of select="concat($d, '01')"/>
+            </xsl:when>
+            <xsl:when test="string-length($d) = 4">
+                <xsl:choose>
+                    <xsl:when test="$end">
+                        <xsl:value-of select="concat($d, '1231')"/>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:value-of select="concat($d, '0101')"/>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:value-of select="$d"/>
+            </xsl:otherwise>
+        </xsl:choose>
+    </xsl:template>
+    <!-- Suppress stray text nodes in these modes -->
+    <xsl:template match="text()" mode="idno"/>
+    <xsl:template match="text()" mode="collection"/>
+    <xsl:template match="text()" mode="component"/>
+    <xsl:template match="text()" mode="issued"/>
+</xsl:stylesheet>
